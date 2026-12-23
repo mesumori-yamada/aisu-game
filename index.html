@@ -301,7 +301,7 @@ const DECO=[
  {id:'cookie',n:'ハートクッキー'},{id:'macaron',n:'マカロン'},{id:'cream',n:'ホイップ'},{id:'sprinkle',n:'カラースプレー'},{id:'ribbon',n:'リボン'},
 ];
 const IMGS=['strip',...STAFF.map(s=>s.id)];
-const VER='v0.7';
+const VER='v0.8';
 const store={get(k,d){try{const v=localStorage.getItem('ice_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ice_'+k,JSON.stringify(v))}catch(e){}}};
 let sound=store.get('snd',true),staffI=store.get('staff',2),cont=store.get('cont','cone');
 if(!(staffI>=0&&staffI<STAFF.length))staffI=2;
@@ -524,9 +524,13 @@ function step(dt){
  G.spawn-=dt;if(G.spawn<=0){spawn();const p=G.elapsed/GAME_T;G.spawn=G.fever>0?R(.09,.16):(.66-.26*p)*R(.75,1.2)}
  const L=lay(),n=G.stack.length,top=n?L.L[n-1]:null,cy=top?top.y-L.d*.36:L.rimY-L.d*.05,cx=top?top.x:G.px,half=(G.cont==='cup'?.8:.6)*L.d;
  for(const it of G.items){const py=it.y;it.age+=dt;it.y+=it.vy*dt;it.rot+=it.vr*dt;if(it.k==='fly')it.x=Math.max(20,Math.min(W-20,it.x0+Math.sin(it.age*it.zig)*it.amp));
-  const r=it.size*.35;if(!it.dead&&py+r<=cy+L.d*.3&&it.y+r>=cy&&Math.abs(it.x-cx)<half+r*.4){it.dead=true;onCatch(it)}if(it.y-it.size>H)it.dead=true}
+  const r=it.size*.35,bad=it.k==='poop'||it.k==='fly';if(!it.dead&&(bad?(py+r<=cy+L.d*.3&&it.y+r>=cy&&Math.abs(it.x-cx)<half+r*.4):touches(it,L))){it.dead=true;onCatch(it)}if(it.y-it.size>H)it.dead=true}
  G.items=G.items.filter(i=>!i.dead);for(const h of G.hearts)h.y-=h.v*dt;G.hearts=G.hearts.filter(h=>h.y>-30);updHud();
 }
+// アイス・トッピングはタワー（容器＋積んだアイス）のどこかに触れたらキャッチ
+function touches(it,L){const r=it.size*.38,d=L.d,cw=(G.cont==='cone'?.98:1.36)*d*.92,top=L.base-L.cH;
+ const nx=Math.max(L.cx-cw/2,Math.min(L.cx+cw/2,it.x)),ny=Math.max(top,Math.min(L.base,it.y));if((it.x-nx)**2+(it.y-ny)**2<r*r)return true;
+ for(const p of L.L){const rr=d*.56+r;if((it.x-p.x)**2+(it.y-p.y+d*.08)**2<rr*rr)return true}return false}
 function bubble(g,x,y,text,sz,maxW){g.font=`800 ${sz}px "M PLUS Rounded 1c"`;const tw=Math.min(g.measureText(text).width,maxW),w=tw+sz*1.6,h=sz*2.2;const bx=Math.max(6,Math.min(W-w-6,x)),by=y-h;
  g.fillStyle='#fff';g.strokeStyle='#ff6fae';g.lineWidth=2.5;g.beginPath();g.roundRect(bx,by,w,h,h/2);g.moveTo(x+14,by+h-1);g.lineTo(x+8,by+h+9);g.lineTo(x+26,by+h-1);g.fill();g.stroke();
  g.fillStyle='#fff';g.fillRect(x+12,by+h-4,16,4);g.fillStyle='#c1407f';g.textAlign='center';g.textBaseline='middle';g.fillText(text,bx+w/2,by+h/2+1,maxW);g.textBaseline='alphabetic'}
